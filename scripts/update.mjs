@@ -1,13 +1,14 @@
 // Fetches showtimes and upcoming releases, and writes site/data.json.
 // Needs SHOWTIMES_TOKEN. TMDB_TOKEN adds posters, credits, trailers and Coming Soon.
-// OMDB_KEY adds critic scores. AMC_KEY adds formats and prices at the AMC theaters.
+// OMDB_KEY adds critic scores. SERPAPI_KEY adds
+// AMC premium formats, and times for theaters the showtimes service doesn't carry.
 import { readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 const DATA = new URL('site/data.json', root), STATE = new URL('state.json', root);
 const API = process.env.SHOWTIMES_BASE || 'https://api.showtimes-api.com/v5';
 const TMDB = process.env.TMDB_BASE || 'https://api.themoviedb.org/3';
-const AMC = process.env.AMC_BASE || 'https://api.amctheatres.com', AKEY = process.env.AMC_KEY?.trim();
+const SERP = process.env.SERP_BASE || 'https://serpapi.com/search.json', SKEY = process.env.SERPAPI_KEY?.trim();
 const OMDB = process.env.OMDB_BASE || 'https://www.omdbapi.com', OKEY = process.env.OMDB_KEY?.trim();
 const KEY = process.env.SHOWTIMES_TOKEN?.trim(), TKEY = process.env.TMDB_TOKEN?.trim();
 const GAP = +(process.env.GAP_MS ?? 1150);          // the free plan allows 1 request a second
@@ -82,6 +83,8 @@ try {
 
   // 2. Tomorrow every run, then whichever days were checked longest ago. A day that
   //    didn't fit in the allowance is finished on the next run.
+  const premium = s => theaters.find(t => t.key === byId[s.cinema_id])?.screens?.[(s.auditorium || '').replace(/\D+/g, '')];
+  const labels = new Map(shows.filter(s => s.fmt).map(s => [s.id, s.fmt])); // found by step 4, kept when a day is fetched again
   const age = d => days[d] || Date.now() - 2.5 * 864e5;
   const rest = Array.from({ length: DAYS }, (_, i) => dayStr(i)).filter((d, i) => i > 1 || (i === 0 && !(days[d] > Date.now() - 1.6 * 864e5)))
     .sort((a, b) => (a === dayStr(0) ? -1 : b === dayStr(0) ? 1 : age(a) - age(b) || a.localeCompare(b)));
@@ -98,7 +101,7 @@ try {
       try { await pages('/showtimes', { cinema_id: ids, from: d, to: next }, got, mark); done = true; }
       finally {
         const fresh = got.filter(s => byId[s.cinema_id] && s.film_ids?.length)
-          .map(s => ({ id: s.id, th: byId[s.cinema_id], f: s.film_ids, at: s.starts_at, url: s.booking_link || s.listing_page_link || null, ...(s.sold_out && { sold: 1 }) }));
+          .map(s => ({ id: s.id, th: byId[s.cinema_id], f: s.film_ids, at: s.starts_at, url: s.booking_link || s.listing_page_link || null, ...(s.sold_out && { sold: 1 }), ...((premium(s) || labels.get(s.id)) && { fmt: premium(s) || labels.get(s.id) }) }));
         const have = new Set(fresh.map(s => s.id));
         fresh.forEach(s => seen.add(s.id));
         shows = shows.filter(s => !have.has(s.id) && !(done && s.at.slice(0, 10) === d && !seen.has(s.id))).concat(fresh);
@@ -117,10 +120,70 @@ try {
   if (!(e instanceof Spent)) { await writeFile(STATE, JSON.stringify(state)); console.error(e.message); process.exit(1); }
   console.log(e.message);
 }
+// 4. Google's listings, through SerpApi: premium formats at the AMCs, and all times at
+//    theaters the showtimes service doesn't carry. One search per theater per day.
+const plain = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+const kind = t => /imax/i.test(t) ? 'IMAX' : /dolby/i.test(t) ? 'Dolby' : /prime|xl|premium|large format/i.test(t) ? 'Premium' : /3d/i.test(t) ? '3D' : '';
+function times(list) { // "3:15", "6:45pm" -> minutes; a time with no am/pm takes the next one's
+  let half = null; const out = [];
+  for (const t of [...list].reverse()) {
+    const m = /(\d{1,2}):(\d{2})\s*([ap])?/i.exec(t); if (!m) continue;
+    half = m[3]?.toLowerCase() || half || (+m[1] >= 9 && +m[1] < 12 ? 'a' : 'p');
+    out.unshift((+m[1] % 12 + (half === 'p' ? 12 : 0)) * 60 + +m[2]);
+  }
+  return out;
+}
+function when(d) {
+  const next = Array.from({ length: 14 }, (_, i) => dayStr(i));
+  if (!d.date) return /today/i.test(d.day || '') ? next[0] : /tomorrow/i.test(d.day || '') ? next[1] : null;
+  return next.find(x => new Date(x + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) === d.date.replace(/^\w+, /, '').trim()) || null;
+}
+const offset = (d, m) => { // Eastern time, with daylight saving
+  const z = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' }).formatToParts(new Date(Date.parse(d + 'T05:00:00Z') + m * 6e4)).find(p => p.type === 'timeZoneName').value.slice(3);
+  return `${d}T${String(m / 60 | 0).padStart(2, 0)}:${String(m % 60).padStart(2, 0)}:00${z}`;
+};
+const hash = t => 2e9 + [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1e9, 7);
+const month = dayStr(0).slice(0, 7);
+if (state.serp?.month !== month) state.serp = { month, used: 0, last: state.serp?.last || {} };
+if (SKEY) for (const t of theaters.filter(t => t.name.startsWith('AMC ') || !state.ids[t.key])) {
+  if (state.serp.used >= 240 || state.serp.last[t.key] > Date.now() - 18 * 36e5) continue; // the free plan allows 250 a month
+  try {
+    const r = await fetch(`${SERP}?${new URLSearchParams({ engine: 'google', q: `${t.google || t.name} showtimes`, location: 'Atlanta, Georgia, United States', hl: 'en', gl: 'us', api_key: SKEY })}`, { signal: AbortSignal.timeout(60000) });
+    if (!r.ok) throw new Error(`SerpApi ${r.status}`);
+    state.serp.used++; state.serp.last[t.key] = Date.now();
+    const found = ((await r.json()).showtimes || []).filter(d => d.movies);
+    let hits = 0, listed = 0;
+    const known = ((state.formats ||= {})[t.key] || []).filter(d => d >= dayStr(0));
+    for (const d of found) {
+      const day = when(d); if (!day) continue;
+      const add = [], before = hits;
+      for (const m of d.movies) for (const g of m.showing || []) for (const min of times([g.time || []].flat())) {
+        const at = offset(day, min), fmt = kind(g.type || ''), name = m.name.replace(/\s*\((\d{4})\)$/, ''), title = plain(name);
+        listed++;
+        if (state.ids[t.key]) {
+          const same = shows.filter(s => s.th === t.key && s.at.slice(0, 16) === at.slice(0, 16) && s.f.some(f => { const o = plain(films[f]?.title); return o && title && (o.startsWith(title) || title.startsWith(o)); }));
+          // Two rooms can start the same film at once; label only as many as Google lists.
+          const s = same.find(s => !s.fmt || s.fmt === fmt);
+          if (s) { hits++; if (fmt) s.fmt = fmt; }
+        } else {
+          let id = Object.keys(films).find(f => plain(films[f].title) === title);
+          if (!id) { id = hash(title); films[id] = { title: name, year: +/\((\d{4})\)$/.exec(m.name)?.[1] || null, find: 1 }; }
+          add.push({ id: `${t.key}-${id}-${at}`, th: t.key, f: [+id], at, url: t.site || null, ...(fmt && { fmt }) }); hits++;
+        }
+      }
+      if (hits > before && !known.includes(day)) known.push(day);
+      if (!state.ids[t.key] && add.length) { shows = shows.filter(s => !(s.th === t.key && s.at.startsWith(day))).concat(add); }
+    }
+    state.formats[t.key] = known;
+    console.log(`${t.name}: Google listed ${listed} times over ${found.length} days, ${hits} used`);
+  } catch (e) { console.warn(`${t.name}: Google listings failed. ${e.message}`); }
+}
+else console.log('No SERPAPI_KEY, so AMC formats, the Tara and the Plaza are left out.');
+
 const used = new Set(shows.flatMap(s => s.f));
 for (const id in films) if (!used.has(+id)) delete films[id];
 
-// 4. Posters, trailers and upcoming releases.
+// 5. Posters, trailers and upcoming releases.
 async function tmdb(path, params = {}) {
   const v4 = TKEY.length > 60;
   const r = await fetch(`${TMDB}${path}?${new URLSearchParams({ language: 'en-US', ...params, ...(!v4 && { api_key: TKEY }) })}`,
@@ -146,6 +209,11 @@ async function each(list, fn) { // six at a time
 }
 let soon = old.soon || [];
 if (TKEY) try {
+  await each(Object.values(films).filter(f => f.find && !f.tmdb), async f => { // films known only by title
+    const j = await tmdb('/search/movie', { query: f.title, region: 'US', ...(f.year && { year: f.year }) });
+    const m = j.results.filter(m => plain(m.title) === plain(f.title)).sort((a, b) => b.popularity - a.popularity)[0];
+    if (m) { f.tmdb = m.id; f.year ||= +(m.release_date || '').slice(0, 4) || null; }
+  });
   await each(Object.values(films).filter(f => f.tmdb && !(f.checked > Date.now() - 5 * 864e5)), async f => {
     const { dates, title, year, min, ...x } = await details(f.tmdb);
     Object.assign(f, x, { imdb: f.imdb || x.imdb, min: f.min || min, checked: Date.now() });
@@ -166,7 +234,7 @@ if (TKEY) try {
 } catch (e) { console.warn(`Posters and releases were not updated. ${e.message}`); }
 else console.warn('TMDB_TOKEN is missing, so there are no posters or upcoming releases.');
 
-// 5. Critic scores, checked daily because they move while a movie is new.
+// 6. Critic scores, checked daily because they move while a movie is new.
 if (OKEY) {
   let got = 0;
   await each(Object.values(films).filter(f => /^tt\d+$/.test(f.imdb || '')), async f => {
@@ -182,69 +250,10 @@ if (OKEY) {
   console.log(`Critic scores: found for ${got} of ${Object.keys(films).length} movies`);
 } else console.log('No OMDB_KEY, so critic scores are left out.');
 
-// 6. Formats and prices from AMC itself.
-async function amc(path, params) {
-  await sleep(GAP / 4);
-  const r = await fetch(`${AMC}${path}?${new URLSearchParams(params)}`, { headers: { 'X-AMC-Vendor-Key': AKEY, Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
-  if (r.status === 404) return null; // AMC has nothing listed for that day
-  if (!r.ok) throw new Error(`AMC ${r.status} for ${path}`);
-  return r.json();
-}
-async function amcAll(path, kind) {
-  const out = [];
-  for (let page = 1; page < 40; page++) {
-    const j = await amc(path, { 'page-size': 100, 'page-number': page }), got = j?._embedded?.[kind] || [];
-    out.push(...got);
-    if (!got.length || out.length >= j.count) break;
-  }
-  return out;
-}
-const format = s => {
-  const all = [s.premiumFormat, ...(s.attributes || []).flatMap(a => [a.code, a.name])].filter(Boolean).join(' | ');
-  return [[/imax/i, 'IMAX'], [/dolby\s*cinema/i, 'Dolby'], [/(^|\| )prime/i, 'PRIME'], [/\bxl ?at ?amc|xlatamc/i, 'XL'], [/70 ?mm/i, '70mm'], [/reald|\b3d/i, '3D']].filter(([r]) => r.test(all)).map(x => x[1]).join(' ');
-};
-const plain = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
-if (AKEY) try {
-  const mine = theaters.filter(t => t.name.startsWith('AMC '));
-  state.amc ||= {};
-  if (mine.some(t => !state.amc[t.key])) {
-    const all = await amcAll('/v2/theatres', 'theatres');
-    for (const t of mine) {
-      const near = all.filter(x => x.location).map(x => [miles(t, { lat: x.location.latitude, lng: x.location.longitude }), x]).sort((a, b) => a[0] - b[0])[0];
-      if (near && near[0] < 0.5) state.amc[t.key] = near[1].id;
-    }
-  }
-  let hits = 0, total = 0;
-  for (const t of mine.filter(t => state.amc[t.key])) for (let i = 0; i < DAYS; i++) {
-    const d = dayStr(i), ours = shows.filter(s => s.th === t.key && s.at.startsWith(d));
-    if (!ours.length) continue;
-    const [y, m, day] = d.split('-').map(Number);
-    const theirs = (await amcAll(`/v2/theatres/${state.amc[t.key]}/showtimes/${m}-${day}-${y}`, 'showtimes'));
-    for (const s of ours) {
-      const at = theirs.filter(x => x.showDateTimeLocal?.slice(0, 16) === s.at.slice(0, 16));
-      const title = plain(films[s.f[0]]?.title);
-      const named = at.filter(x => title && (plain(x.movieName).startsWith(title) || title.startsWith(plain(x.movieName))));
-      const x = theirs.find(x => (s.url || '').split(/\D+/).includes(String(x.id))) || (named.length === 1 ? named[0] : null);
-      total++; if (!x) continue;
-      hits++;
-      const p = (x.ticketPrices || []).find(p => /^adult$/i.test(p.type));
-      for (const k of ['fmt', 'mat', 'usd']) delete s[k];
-      if (format(x)) s.fmt = format(x);
-      if (x.isDiscountMatineePriced) s.mat = 1;
-      if (p) s.usd = Math.round((p.price + (p.tax || 0)) * 100) / 100;
-      if (x.isSoldOut) s.sold = 1; else delete s.sold;
-      if (x.isCanceled) s.gone = 1;
-    }
-  }
-  shows = shows.filter(s => !s.gone);
-  console.log(`AMC formats and prices: matched ${hits} of ${total} showings`);
-} catch (e) { console.warn(`AMC prices were not updated. ${e.message}`); }
-else console.log('No AMC_KEY, so AMC formats and prices are left out.');
-
 await writeFile(DATA, JSON.stringify({
   updated: Date.now(), days, films, soon: soon.filter(m => m.date > dayStr(0)),
   shows: shows.sort((a, b) => a.at.localeCompare(b.at)),
-  theaters: theaters.map(({ place, lat, lng, ...t }) => ({ ...t, miles: Math.round(miles(HOME, { lat, lng })), map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.name)}&query_place_id=${place}`, carried: !!state.ids[t.key] })),
+  theaters: theaters.map(({ place, lat, lng, screens, google, ...t }) => ({ ...t, miles: Math.round(miles(HOME, { lat, lng })), map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.name)}&query_place_id=${place}`, ...(t.name.startsWith('AMC ') && { formats: state.formats?.[t.key] || [] }), carried: !!state.ids[t.key] || shows.some(s => s.th === t.key) })),
 }));
 await writeFile(STATE, JSON.stringify(state));
 console.log(`Saved ${shows.length} showtimes for ${Object.keys(films).length} movies. ${state.requests.length} of 200 requests used in the last 7 days.`);

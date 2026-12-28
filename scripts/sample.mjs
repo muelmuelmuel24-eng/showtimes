@@ -14,7 +14,7 @@ const INFO = {
   'Black Narcissus': { by: ['Michael Powell', 'Emeric Pressburger'], cast: ['Deborah Kerr', 'David Farrar', 'Sabu'], about: 'Nuns setting up a convent high in the Himalayas are unsettled by the place and by each other.' },
   'Werwulf': { by: ['Robert Eggers'], cast: ['Aaron Taylor-Johnson', 'Lily-Rose Depp', 'Willem Dafoe'], about: 'A werewolf tale set in medieval England.' },
 };
-const price = (p, m, t) => { const fmt = /Avengers|Dune/.test(t) && p % 3 === 1 ? (/Dune/.test(t) ? 'IMAX' : 'Dolby') : '', mat = m < 16 * 60; return { ...(fmt && { fmt }), ...(mat && { mat: 1 }), usd: (mat ? 11.5 : 15.5) + (fmt ? 7 : 0) }; };
+const format = (k, p, t) => { const f = { forsyth: ['Dolby', 'IMAX'], northpoint: ['Dolby', 'IMAX'], phipps: ['Dolby', 'Dolby'], sugarloaf: ['Dolby', 'Premium'], mallofga: [, 'IMAX'], avalon: ['RPX'] }[k]?.[/Avengers/.test(t) ? 0 : /Dune/.test(t) ? 1 : 2]; return f && p % 3 === 1 ? { fmt: f } : {}; };
 const from = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), films = {}, shows = [];
 F.forEach(([title, year, min, rated, th, per], i) => {
   films[i + 1] = { title, year, min, rated, ...INFO[title] };
@@ -22,9 +22,9 @@ F.forEach(([title, year, min, rated, th, per], i) => {
     if (per === 1 && d % 3 !== i % 3) continue;
     const m = per === 1 ? 19 * 60 + 30 : Math.round((11 * 60 + (p + ((i + j) % 4) / 5) * (690 / per)) / 5) * 5;
     const date = new Date(Date.parse(from + 'T12:00:00Z') + d * 864e5).toISOString().slice(0, 10);
-    shows.push({ id: shows.length + 1, th: k, f: [i + 1], at: `${date}T${String(m / 60 | 0).padStart(2, 0)}:${String(m % 60).padStart(2, 0)}:00-05:00`, url: null, ...(['forsyth', 'sugarloaf', 'northpoint', 'phipps'].includes(k) && price(p, m, title)) });
+    shows.push({ id: shows.length + 1, th: k, f: [i + 1], at: `${date}T${String(m / 60 | 0).padStart(2, 0)}:${String(m % 60).padStart(2, 0)}:00-05:00`, url: null, ...format(k, p, title) });
   }
 });
 const soon = [['2027-01-15', 'The Beekeeper 2'], ['2027-01-15', 'Children of Blood and Bone'], ['2027-01-22', 'Air Bud Returns'], ['2027-02-05', 'Ice Age: Boiling Point'], ['2027-02-12', "Narnia: The Magician's Nephew"], ['2027-02-19', 'Run Amok', 1], ['2027-03-05', 'The Thomas Crown Affair'], ['2027-03-12', 'The Exorcist: Martyrs'], ['2027-03-19', 'Sonic the Hedgehog 4'], ['2027-03-26', 'Godzilla x Kong: Supernova']].map(([date, title, limited]) => ({ date, title, limited }));
 await writeFile(new URL('site/data.json', root), JSON.stringify({ sample: true, from, updated: Date.now(), days: {}, films, shows: shows.sort((a, b) => a.at.localeCompare(b.at)), soon,
-  theaters: T.map(({ place, lat, lng, ...t }) => ({ ...t, miles: mi[t.key], carried: true, map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.name)}&query_place_id=${place}` })) }));
+  theaters: T.map(({ place, lat, lng, screens, google, ...t }) => ({ ...t, miles: mi[t.key], carried: true, map: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.name)}&query_place_id=${place}` })) }));

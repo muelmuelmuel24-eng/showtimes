@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Showtimes</title>
-<meta name="claude:search" content="A phone-sized movie showtimes app for nine theaters in Forsyth County and Atlanta. Pick a theater to see its schedule, or browse every movie playing to see its times by theater and day, with premium formats and prices where known, plus upcoming releases. Red marquee look with ticket-style time buttons.">
+<meta name="claude:search" content="A phone-sized movie showtimes app for nine theaters in Forsyth County and Atlanta. Pick a theater to see its schedule, or browse every movie playing to see its times by theater and day, with premium formats labeled where known, plus upcoming releases. Red marquee look with ticket-style time buttons.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -111,16 +111,16 @@ const hue = s => ['#7a1f3d', '#1f4e5f', '#5b3a8c', '#8a3b12', '#2f5d3a', '#34416
 const art = (f, w) => `<div class="art">${/^\/[\w.]+$/.test(f.poster || '') ? `<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w${w}${f.poster}">` : `<div class="no-poster" aria-hidden="true" style="background:${hue(f.title)}">${esc(f.title)}</div>`}</div>`;
 const starBtn = (k, t) => `<button class="star" data-star="${esc(k)}" aria-pressed="${stars.has(k)}" aria-label="Star ${esc(t)}"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4 6.4 20.4l1.1-6.3L3 9.7l6.2-.9z"/></svg></button>`;
 const time = s => {
-  const c = clock(s.at), u = safe(s.url), k = s.fmt ? ' prem' : '', x = [s.fmt, s.mat && 'Matinee', s.usd && '$' + s.usd.toFixed(2)].filter(Boolean).map(esc).join(' · '), t = c + (x && `<small>${x}</small>`);
+  const c = clock(s.at), u = safe(s.url), k = s.fmt ? ' prem' : '', x = esc(s.fmt), t = c + (x && `<small>${x}</small>`);
   return s.sold ? `<span class="t off sold" aria-label="${c}, sold out">${t}</span>` : u ? `<a class="t${k}" href="${u}" target="_blank" rel="noopener">${t}</a>` : `<span class="t${k || (D.sample ? '' : ' off')}">${t}</span>`;
 };
+const unsure = t => t.formats && !D.sample && !t.formats.includes(ui.day) ? 'Premium formats not checked for this day' : '';
 const credits = f => f.by?.length || f.cast?.length ? `<dl class="credits">${f.by?.length ? `<div><dt>Director</dt><dd>${f.by.map(esc).join(', ')}</dd></div>` : ''}${f.cast?.length ? `<div><dt>Stars</dt><dd>${f.cast.map(esc).join(', ')}</dd></div>` : ''}</dl>` : '';
 const scores = f => { const x = [[f.rt, '%', 'Rotten Tomatoes'], [f.mc, '', 'Metacritic']].filter(([v]) => Number.isFinite(v)); return x.length ? `<div class="scores">${x.map(([v, u, l]) => `<div><b>${v}${u}</b><span>${l}</span></div>`).join('')}</div>` : ''; };
-const priced = shows => shows.some(s => s.usd) ? '<p class="foot">AMC prices are for one adult and include tax, but not online fees or member discounts. Showings in premium formats, such as Dolby or IMAX, are labeled.</p>' : '';
 const top = (title, meta, back) => `<header><div class="wrap">${back ? `<button class="back" data-back="${back}">Back</button>` : ''}<h1>${esc(title)}</h1><p class="meta">${meta}</p></div></header>${note()}`;
-const note = () => D.sample ? '<div class="note"><div class="wrap">Preview: the movies are real, but every showtime and price is made up.</div></div>'
+const note = () => D.sample ? '<div class="note"><div class="wrap">Preview: the movies are real, but every showtime and format is made up.</div></div>'
   : Date.now() - D.updated > 36 * 36e5 ? `<div class="note"><div class="wrap">These times are from ${new Date(D.updated).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}. The daily update may have stopped.</div></div>` : '';
-const foot = () => `<p class="foot">${D.sample ? '' : `Updated ${new Date(D.updated).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Check the time with the theater before a long drive. `}Showtimes from Showtimes API. Critic scores from OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
+const foot = () => `<p class="foot">${D.sample ? '' : `Updated ${new Date(D.updated).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Check the time with the theater before a long drive. `}Showtimes from <a href="https://showtimes-api.com" target="_blank" rel="noopener">Showtimes API</a> and Google. Critic scores from OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
 function dayBar(shows) {
   const t = today(), days = Array.from({ length: 7 }, (_, i) => add(t, i)), has = new Set(shows.map(s => s.at.slice(0, 10)));
   if (!days.includes(ui.day) || (!ui.picked && !has.has(ui.day))) ui.day = days.find(d => has.has(d)) || t;
@@ -156,15 +156,15 @@ const views = {
   film(id) {
     const f = D.films[id]; if (!f) return views.movies();
     const shows = live().filter(s => s.f.includes(+id)), bar = dayBar(shows), by = group(shows.filter(s => s.at.startsWith(ui.day)), s => s.th), k = starKey(f);
-    return `<header><div class="wrap"><button class="back" data-back="movies">Back</button><div class="filmhead">${art(f, 342)}<div><h1>${esc(f.title)}</h1><p class="meta">${list([f.year, f.rated, len(f.min)])}</p><p class="meta">${list(f.genres || [])}</p>${scores(f)}<div class="acts"><button data-star="${esc(k)}" aria-pressed="${stars.has(k)}">${stars.has(k) ? 'Starred' : 'Star'}</button>${safe(f.trailer) ? `<a href="${safe(f.trailer)}" target="_blank" rel="noopener">Trailer</a>` : ''}</div></div></div>${f.about ? `<p class="about">${esc(f.about)}</p>` : ''}${credits(f)}</div></header>${note()}${bar}<div class="wrap">${D.theaters.filter(t => by.has(t.key)).sort((a, b) => a.miles - b.miles).map(t => `<section class="block"><button class="link" data-go="theater-${t.key}"><h2>${esc(t.name)}</h2><span class="sub">${esc(t.city)} · about ${t.miles} mi</span></button><div class="times">${by.get(t.key).map(time).join('')}</div></section>`).join('') || `<p class="empty">${none('showings')}</p>`}${priced(shows)}${foot()}</div>`;
+    return `<header><div class="wrap"><button class="back" data-back="movies">Back</button><div class="filmhead">${art(f, 342)}<div><h1>${esc(f.title)}</h1><p class="meta">${list([f.year, f.rated, len(f.min)])}</p><p class="meta">${list(f.genres || [])}</p>${scores(f)}<div class="acts"><button data-star="${esc(k)}" aria-pressed="${stars.has(k)}">${stars.has(k) ? 'Starred' : 'Star'}</button>${safe(f.trailer) ? `<a href="${safe(f.trailer)}" target="_blank" rel="noopener">Trailer</a>` : ''}</div></div></div>${f.about ? `<p class="about">${esc(f.about)}</p>` : ''}${credits(f)}</div></header>${note()}${bar}<div class="wrap">${D.theaters.filter(t => by.has(t.key)).sort((a, b) => a.miles - b.miles).map(t => `<section class="block"><button class="link" data-go="theater-${t.key}"><h2>${esc(t.name)}</h2><span class="sub">${esc(t.city)} · about ${t.miles} mi${unsure(t) && ' · ' + unsure(t)}</span></button><div class="times">${by.get(t.key).map(time).join('')}</div></section>`).join('') || `<p class="empty">${none('showings')}</p>`}${foot()}</div>`;
   },
   theater(k) {
     const t = theater(k); if (!t) return views.theaters();
     const head = top(t.name, `${esc(t.city)} · about ${t.miles} mi · <a href="${safe(t.map)}" target="_blank" rel="noopener">Directions</a>`, 'theaters'), site = safe(t.site);
-    if (!t.carried) return head + `<div class="wrap"><p class="empty">The showtimes service doesn’t list this theater.${site ? ` <a href="${site}" target="_blank" rel="noopener">See times on its website</a>` : ''}</p></div>`;
+    if (!t.carried) return head + `<div class="wrap"><p class="empty">Times for this theater aren’t available here.${site ? ` <a href="${site}" target="_blank" rel="noopener">See times on its website</a>` : ''}</p></div>`;
     const shows = live().filter(s => s.th === k), bar = dayBar(shows), by = new Map();
     for (const s of shows.filter(s => s.at.startsWith(ui.day))) for (const f of s.f) if (D.films[f]) (by.get(f) || by.set(f, []).get(f)).push(s);
-    return head + bar + `<div class="wrap">${[...by].sort((a, b) => D.films[a[0]].title.localeCompare(D.films[b[0]].title)).map(([id, ss]) => `<section class="block"><button class="link" data-go="film-${id}"><h2>${esc(D.films[id].title)}</h2><span class="sub">${list([D.films[id].rated, len(D.films[id].min)])}</span></button><div class="times">${ss.map(time).join('')}</div></section>`).join('') || `<p class="empty">${none('showings')}</p>`}${priced(shows)}${site ? `<p class="foot"><a href="${site}" target="_blank" rel="noopener">Theater website</a></p>` : ''}${foot()}</div>`;
+    return head + bar + `<div class="wrap">${unsure(t) && by.size ? `<p class="sub" style="padding-top:14px">${unsure(t)}.</p>` : ''}${[...by].sort((a, b) => D.films[a[0]].title.localeCompare(D.films[b[0]].title)).map(([id, ss]) => `<section class="block"><button class="link" data-go="film-${id}"><h2>${esc(D.films[id].title)}</h2><span class="sub">${list([D.films[id].rated, len(D.films[id].min)])}</span></button><div class="times">${ss.map(time).join('')}</div></section>`).join('') || `<p class="empty">${none('showings')}</p>`}${site ? `<p class="foot"><a href="${site}" target="_blank" rel="noopener">Theater website</a></p>` : ''}${foot()}</div>`;
   }
 };
 const route = () => { const [, v, a] = /^#(\w+)-?(.*)$/.exec(location.hash) || [, 'theaters', '']; return views[v] ? [v, a] : ['theaters', '']; };
