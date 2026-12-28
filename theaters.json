@@ -1,0 +1,11 @@
+[
+ {"key":"forsyth","name":"AMC Avenue Forsyth 12","short":"AMC Forsyth","city":"Cumming","lat":34.1554676,"lng":-84.1773896,"place":"ChIJrUEKt3Cb9YgR33qRW6FrRgQ"},
+ {"key":"mallofga","name":"Regal Mall of Georgia","short":"Regal Mall of Georgia","city":"Buford","lat":34.06562,"lng":-83.985016,"place":"ChIJCZbP21qU9YgRWq9IgLTuekA"},
+ {"key":"avalon","name":"Regal Avalon","short":"Regal Avalon","city":"Alpharetta","lat":34.071754,"lng":-84.2765,"place":"ChIJIUHbfoN19YgRGhj1syXEH7s"},
+ {"key":"sugarloaf","name":"AMC Sugarloaf Mills 18","short":"AMC Sugarloaf","city":"Lawrenceville","lat":33.9814172,"lng":-84.0774516,"place":"ChIJs2-hRha99YgRtkrNlNPInjY"},
+ {"key":"northpoint","name":"AMC North Point Mall 12","short":"AMC North Point","city":"Alpharetta","lat":34.0480359,"lng":-84.2964607,"place":"ChIJocrXZhZ19YgR2STEcfyS2S4"},
+ {"key":"phipps","name":"AMC Phipps Plaza 14","short":"AMC Phipps","city":"Buckhead","lat":33.8527457,"lng":-84.3622452,"place":"ChIJg7Rc21AP9YgRt0bxFb-Bs2c"},
+ {"key":"tara","name":"Tara Theatre","short":"The Tara","city":"Atlanta","indie":true,"lat":33.818996,"lng":-84.350464,"place":"ChIJ46N-NHQG9YgR8HHdKoP3XOE","site":"https://www.taraatlanta.com/now-showing/"},
+ {"key":"plaza","name":"Plaza Theatre","short":"The Plaza","city":"Atlanta","indie":true,"lat":33.7734567,"lng":-84.3530406,"place":"ChIJP47X-6MG9YgR-rV20HhVwVA","site":"https://www.plazaatlanta.com/now-showing/"},
+ {"key":"midtown","name":"Landmark Midtown Art Cinema","short":"Midtown Art Cinema","city":"Atlanta","indie":true,"lat":33.779128,"lng":-84.3672501,"place":"ChIJBYwbERYE9YgRUhoLmweeB2M","site":"https://www.landmarktheatres.com/theaters/x00qm-landmark-midtown-art-cinema-atlanta/"}
+]

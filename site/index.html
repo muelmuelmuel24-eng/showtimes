@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Showtimes</title>
+<meta name="claude:search" content="A phone-sized movie showtimes app for nine theaters in Forsyth County and Atlanta. Pick a theater to see its schedule, or browse every movie playing to see its times by theater and day, with premium formats and prices where known, plus upcoming releases. Red marquee look with ticket-style time buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Showtimes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#b0182b">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=League+Gothic&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0d11);--ink:light-dark(#2a0f15,#fbeef0);--soft:light-dark(#76525a,#c9a4ab);--pink:light-dark(#ffe4e6,#3a1a21);--line:light-dark(#f0cdd1,#4d262e);--red:#b0182b;--hot:light-dark(#b0182b,#ff8f9b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--red);z-index:4}
+h1,h2,h3,p{margin:0}
+h1,h2,.no-poster{font-family:"League Gothic",Impact,sans-serif;font-weight:400;line-height:1.02;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:start}
+a{color:inherit}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1080px;margin:auto;padding-inline:16px}
+header{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 14px}
+header :focus-visible{outline-color:#fff}
+header h1{font-size:46px}
+header .meta{color:#ffd9dd;margin-top:4px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#fff}
+.back::before{content:"";width:10px;height:10px;border:solid;border-width:0 0 2.5px 2.5px;rotate:45deg;margin:0 8px 0 3px}
+.filmhead{display:flex;gap:16px;align-items:flex-start;padding-top:4px}
+.filmhead .art{flex:0 0 112px}
+.about{margin-top:10px;font-size:15px;max-width:65ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts>*{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px;border:1.5px solid #ffffff90;font-weight:600;text-decoration:none;color:#fff}
+.acts [aria-pressed=true]{background:#fff;color:var(--red)}
+.note{background:var(--pink);padding:10px 0;font-size:15px}
+.bar{position:sticky;top:env(safe-area-inset-top);z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.row button{flex:none;min-height:44px;padding:4px 14px;border-radius:6px;background:var(--pink);font-weight:600;white-space:nowrap}
+.row button[aria-pressed=true]{background:var(--red);color:#fff}
+.days button{text-align:center;line-height:1.15}.days small{display:block;font-size:13px;font-weight:500}
+input[type=search]{width:100%;height:46px;padding:0 14px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);margin-bottom:10px;appearance:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px;padding-block:18px}
+.card{position:relative}.card>button:not(.star){display:block;width:100%}
+.art{aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--pink)}
+.art img{width:100%;height:100%;object-fit:cover;display:block}
+.no-poster{height:100%;padding:14px 12px;font-size:32px;color:#fff;display:flex;align-items:flex-end;overflow:hidden;overflow-wrap:anywhere}
+.filmhead .no-poster{font-size:22px;padding:10px}
+.card h3{font-size:16px;line-height:1.25;margin-top:9px}
+.sub{color:var(--soft);font-size:14px}
+.only{color:var(--hot);font-weight:600;font-size:14px}
+.star{position:absolute;top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center}
+.star svg{width:32px;height:32px;padding:6px;border-radius:50%;background:#1b0d11b0;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.star[aria-pressed=true] svg{fill:#fff}
+.block{padding:18px 0;border-bottom:1px solid var(--line)}
+.block h2{font-size:30px}.block .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.block .top a{flex:none;padding:8px 0;color:var(--hot);font-weight:600;font-size:15px}
+.link{text-align:start}
+.times{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.t{display:grid;place-items:center;min-width:88px;min-height:44px;padding:0 14px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums;
+ -webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.t.off{background:var(--pink);color:var(--ink)}.t.sold{text-decoration:line-through;color:var(--soft)}
+.t small{font-size:13px;font-weight:500;line-height:1.2}.t:has(small){padding-block:6px}.t.prem{background:var(--ink);color:var(--bg)}
+.scores{display:flex;gap:22px;margin-top:10px}.scores b{display:block;font-size:24px;line-height:1.1}.scores span{font-size:14px;color:#ffd9dd}
+.credits{margin:12px 0 0;font-size:15px}.credits div{display:flex;gap:8px;margin-top:3px}.credits dt{flex:0 0 72px;color:#ffd9dd}.credits dd{margin:0}
+.place{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:16px 0;border-bottom:1px solid var(--line)}
+.place h2{font-size:30px}.place b{flex:none;text-align:end;font-weight:700}.place b small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+.up{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}.up .art{flex:0 0 84px;align-self:flex-start}.up .no-poster{font-size:17px;padding:8px}
+.up h3{font-size:18px;line-height:1.25}.up .body{flex:1}.up p{font-size:15px;margin-top:5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.up a{display:inline-flex;align-items:center;min-height:44px;color:var(--hot);font-weight:600}
+.up .star{position:static;flex:none}
+.up .star svg{background:var(--red)}
+.date{font-size:30px;padding-top:24px;color:var(--hot)}
+.empty{padding:36px 0;max-width:46ch}
+.foot{padding:26px 0;color:var(--soft);font-size:14px}
+nav{position:fixed;inset:auto 0 0;z-index:3;background:var(--red);padding-bottom:env(safe-area-inset-bottom)}
+nav div{display:grid;grid-template-columns:repeat(3,1fr);max-width:560px;margin:auto}
+nav a{display:grid;place-items:center;min-height:58px;color:#ffd9dd;text-decoration:none;font-weight:600;border-top:4px solid #0000}
+nav a[aria-current]{color:#fff;border-color:#fff}nav :focus-visible{outline-color:#fff;outline-offset:-5px}
+@media(max-width:360px){.filmhead .art{flex-basis:88px}}
+</style>
+</head>
+<body>
+<main id="app"><header><div class="wrap"><h1>Showtimes</h1><p class="meta">Loading times…</p></div></header></main>
+<nav aria-label="Main"><div><a href="#theaters">Theaters</a><a href="#movies">Movies</a><a href="#soon">Coming Soon</a></div></nav>
+<script>
+{
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const safe = u => /^https:\/\//.test(u || '') ? esc(u) : '';
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const stars = new Set(store.get('stars', []));
+const ui = { filter: 'all', q: '', day: null };
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const fmt = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
+const clock = at => { const h = +at.slice(11, 13); return `${h % 12 || 12}:${at.slice(14, 16)} ${h < 12 ? 'AM' : 'PM'}`; };
+const len = m => m ? `${Math.floor(m / 60)}h ${m % 60}m` : '';
+const list = a => a.filter(Boolean).map(esc).join(' · ');
+const n = (c, w) => `${c} ${w}${c === 1 ? '' : 's'}`;
+let D;
+
+const starKey = f => 'm' + (f.tmdb || f.title);
+const live = () => D.shows.filter(s => Date.parse(s.at) > Date.now());
+const theater = k => D.theaters.find(t => t.key === k);
+const hue = s => ['#7a1f3d', '#1f4e5f', '#5b3a8c', '#8a3b12', '#2f5d3a', '#34416b'][[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
+const art = (f, w) => `<div class="art">${/^\/[\w.]+$/.test(f.poster || '') ? `<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w${w}${f.poster}">` : `<div class="no-poster" aria-hidden="true" style="background:${hue(f.title)}">${esc(f.title)}</div>`}</div>`;
+const starBtn = (k, t) => `<button class="star" data-star="${esc(k)}" aria-pressed="${stars.has(k)}" aria-label="Star ${esc(t)}"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4 6.4 20.4l1.1-6.3L3 9.7l6.2-.9z"/></svg></button>`;
+const time = s => {
+  const c = clock(s.at), u = safe(s.url), k = s.fmt ? ' prem' : '', x = [s.fmt, s.mat && 'Matinee', s.usd && '$' + s.usd.toFixed(2)].filter(Boolean).map(esc).join(' · '), t = c + (x && `<small>${x}</small>`);
+  return s.sold ? `<span class="t off sold" aria-label="${c}, sold out">${t}</span>` : u ? `<a class="t${k}" href="${u}" target="_blank" rel="noopener">${t}</a>` : `<span class="t${k || (D.sample ? '' : ' off')}">${t}</span>`;
+};
+const credits = f => f.by?.length || f.cast?.length ? `<dl class="credits">${f.by?.length ? `<div><dt>Director</dt><dd>${f.by.map(esc).join(', ')}</dd></div>` : ''}${f.cast?.length ? `<div><dt>Stars</dt><dd>${f.cast.map(esc).join(', ')}</dd></div>` : ''}</dl>` : '';
+const scores = f => { const x = [[f.rt, '%', 'Rotten Tomatoes'], [f.mc, '', 'Metacritic']].filter(([v]) => Number.isFinite(v)); return x.length ? `<div class="scores">${x.map(([v, u, l]) => `<div><b>${v}${u}</b><span>${l}</span></div>`).join('')}</div>` : ''; };
+const priced = shows => shows.some(s => s.usd) ? '<p class="foot">AMC prices are for one adult and include tax, but not online fees or member discounts. Showings in premium formats, such as Dolby or IMAX, are labeled.</p>' : '';
+const top = (title, meta, back) => `<header><div class="wrap">${back ? `<button class="back" data-back="${back}">Back</button>` : ''}<h1>${esc(title)}</h1><p class="meta">${meta}</p></div></header>${note()}`;
+const note = () => D.sample ? '<div class="note"><div class="wrap">Preview: the movies are real, but every showtime and price is made up.</div></div>'
+  : Date.now() - D.updated > 36 * 36e5 ? `<div class="note"><div class="wrap">These times are from ${new Date(D.updated).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}. The daily update may have stopped.</div></div>` : '';
+const foot = () => `<p class="foot">${D.sample ? '' : `Updated ${new Date(D.updated).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Check the time with the theater before a long drive. `}Showtimes from Showtimes API. Critic scores from OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
+function dayBar(shows) {
+  const t = today(), days = Array.from({ length: 7 }, (_, i) => add(t, i)), has = new Set(shows.map(s => s.at.slice(0, 10)));
+  if (!days.includes(ui.day) || (!ui.picked && !has.has(ui.day))) ui.day = days.find(d => has.has(d)) || t;
+  return `<div class="bar"><div class="wrap row days">${days.map((d, i) => `<button data-day="${d}" aria-pressed="${d === ui.day}">${i ? fmt(d, { weekday: 'short' }) : 'Today'}<small>${fmt(d, { month: 'short', day: 'numeric' })}</small></button>`).join('')}</div></div>`;
+}
+const none = what => !D.days[ui.day] ? 'Times for this day haven’t been loaded yet. Later days fill in over the week.' : ui.day === today() ? `No more ${what} today.` : `No ${what} listed for ${fmt(ui.day, { weekday: 'long' })}.`;
+const group = (a, f) => a.reduce((m, x) => (m.get(f(x)) || m.set(f(x), []).get(f(x))).push(x) && m, new Map());
+
+function cards() {
+  const by = new Map();
+  for (const s of live()) for (const f of s.f) if (D.films[f]) (by.get(f) || by.set(f, []).get(f)).push(s);
+  const indie = new Set(D.theaters.filter(t => t.indie).map(t => t.key)), t = today(), q = ui.q.trim().toLowerCase();
+  const all = [...by].map(([id, shows]) => ({ id, shows, f: D.films[id], th: new Set(shows.map(s => s.th)) }))
+    .filter(x => x.f.title.toLowerCase().includes(q))
+    .filter(x => ui.filter === 'all' || (ui.filter === 'today' && x.shows.some(s => s.at.startsWith(t))) || (ui.filter === 'indie' && [...x.th].some(k => indie.has(k))) || (ui.filter === 'star' && stars.has(starKey(x.f))))
+    .sort((a, b) => b.shows.length - a.shows.length || a.f.title.localeCompare(b.f.title));
+  return all.length ? `<div class="grid">${all.map(({ id, f, th }) => `<div class="card"><button data-go="film-${id}">${art(f, 342)}<h3>${esc(f.title)}</h3><p class="sub">${list([f.year && f.year < new Date().getFullYear() - 1 && f.year, f.rated, len(f.min)])}</p>${th.size === 1 ? `<p class="only">Only at ${esc(theater([...th][0]).short)}</p>` : `<p class="sub">${th.size} theaters</p>`}</button>${starBtn(starKey(f), f.title)}</div>`).join('')}</div>`
+    : `<p class="empty">${q ? 'No movie matches that search.' : ui.filter === 'star' ? 'No starred movies are playing. Tap the star on a poster to keep track of it.' : 'Nothing is playing here right now.'}</p>`;
+}
+const views = {
+  movies() {
+    const count = new Set(live().flatMap(s => s.f)).size;
+    return top('Now playing', `${n(count, 'movie')} at ${D.theaters.length} theaters`) + `<div class="bar"><div class="wrap"><input type="search" id="q" aria-label="Search movies" placeholder="Search movies" value="${esc(ui.q)}"><div class="row">${[['all', 'All'], ['today', 'Today'], ['indie', 'Indie cinemas'], ['star', 'Starred']].map(([k, l]) => `<button data-filter="${k}" aria-pressed="${ui.filter === k}">${l}</button>`).join('')}</div></div></div><div class="wrap"><div id="cards">${cards()}</div>${foot()}</div>`;
+  },
+  theaters() {
+    const by = group(live().filter(s => s.at.startsWith(today())), s => s.th);
+    return top('Theaters', 'Nearest to Cumming first') + `<div class="wrap">${[...D.theaters].sort((a, b) => a.miles - b.miles).map(t => `<button class="place" data-go="theater-${t.key}"><span><h2>${esc(t.name)}</h2><span class="sub">${esc(t.city)} · about ${t.miles} mi</span></span><b>${t.carried ? new Set((by.get(t.key) || []).flatMap(s => s.f)).size + '<small>movies left today</small>' : '<small>See website</small>'}</b></button>`).join('')}${foot()}</div>`;
+  },
+  soon() {
+    const playing = new Set(Object.values(D.films).map(f => f.tmdb)), up = D.soon.filter(m => m.date > today() && !(m.id && playing.has(m.id)));
+    return top('Coming soon', 'U.S. theater release dates') + `<div class="wrap">${[...group(up, m => m.date)].map(([d, ms]) => `<h2 class="date">${fmt(d, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>${ms.map(m => `<div class="up">${art(m, 185)}<div class="body"><h3>${esc(m.title)}</h3><p class="sub">${list([m.limited && 'Limited release', m.rated, len(m.min), ...(m.genres || [])])}</p>${m.by?.length || m.cast?.length ? `<p>${[m.by?.length && 'Directed by ' + m.by.join(', '), m.cast?.length && 'with ' + m.cast.slice(0, 3).join(', ')].filter(Boolean).map(esc).join(', ')}</p>` : ''}${m.about ? `<p>${esc(m.about)}</p>` : ''}${safe(m.trailer) ? `<a href="${safe(m.trailer)}" target="_blank" rel="noopener">Watch trailer</a>` : ''}</div>${starBtn('m' + (m.id || m.title), m.title)}</div>`).join('')}`).join('') || '<p class="empty">No upcoming releases have been loaded yet.</p>'}${foot()}</div>`;
+  },
+  film(id) {
+    const f = D.films[id]; if (!f) return views.movies();
+    const shows = live().filter(s => s.f.includes(+id)), bar = dayBar(shows), by = group(shows.filter(s => s.at.startsWith(ui.day)), s => s.th), k = starKey(f);
+    return `<header><div class="wrap"><button class="back" data-back="movies">Back</button><div class="filmhead">${art(f, 342)}<div><h1>${esc(f.title)}</h1><p class="meta">${list([f.year, f.rated, len(f.min)])}</p><p class="meta">${list(f.genres || [])}</p>${scores(f)}<div class="acts"><button data-star="${esc(k)}" aria-pressed="${stars.has(k)}">${stars.has(k) ? 'Starred' : 'Star'}</button>${safe(f.trailer) ? `<a href="${safe(f.trailer)}" target="_blank" rel="noopener">Trailer</a>` : ''}</div></div></div>${f.about ? `<p class="about">${esc(f.about)}</p>` : ''}${credits(f)}</div></header>${note()}${bar}<div class="wrap">${D.theaters.filter(t => by.has(t.key)).sort((a, b) => a.miles - b.miles).map(t => `<section class="block"><button class="link" data-go="theater-${t.key}"><h2>${esc(t.name)}</h2><span class="sub">${esc(t.city)} · about ${t.miles} mi</span></button><div class="times">${by.get(t.key).map(time).join('')}</div></section>`).join('') || `<p class="empty">${none('showings')}</p>`}${priced(shows)}${foot()}</div>`;
+  },
+  theater(k) {
+    const t = theater(k); if (!t) return views.theaters();
+    const head = top(t.name, `${esc(t.city)} · about ${t.miles} mi · <a href="${safe(t.map)}" target="_blank" rel="noopener">Directions</a>`, 'theaters'), site = safe(t.site);
+    if (!t.carried) return head + `<div class="wrap"><p class="empty">The showtimes service doesn’t list this theater.${site ? ` <a href="${site}" target="_blank" rel="noopener">See times on its website</a>` : ''}</p></div>`;
+    const shows = live().filter(s => s.th === k), bar = dayBar(shows), by = new Map();
+    for (const s of shows.filter(s => s.at.startsWith(ui.day))) for (const f of s.f) if (D.films[f]) (by.get(f) || by.set(f, []).get(f)).push(s);
+    return head + bar + `<div class="wrap">${[...by].sort((a, b) => D.films[a[0]].title.localeCompare(D.films[b[0]].title)).map(([id, ss]) => `<section class="block"><button class="link" data-go="film-${id}"><h2>${esc(D.films[id].title)}</h2><span class="sub">${list([D.films[id].rated, len(D.films[id].min)])}</span></button><div class="times">${ss.map(time).join('')}</div></section>`).join('') || `<p class="empty">${none('showings')}</p>`}${priced(shows)}${site ? `<p class="foot"><a href="${site}" target="_blank" rel="noopener">Theater website</a></p>` : ''}${foot()}</div>`;
+  }
+};
+const route = () => { const [, v, a] = /^#(\w+)-?(.*)$/.exec(location.hash) || [, 'theaters', '']; return views[v] ? [v, a] : ['theaters', '']; };
+const spots = {}; let at = null, moved = false;
+function draw(keep) {
+  const [v, a] = route(), here = v + a;
+  if (at && at !== here) spots[at] = scrollSpot;
+  const x = keep ? $('.row')?.scrollLeft : 0;
+  app.innerHTML = views[v](a);
+  if (keep && $('.row')) $('.row').scrollLeft = x;
+  document.querySelectorAll('nav a').forEach(l => l.hash === '#' + ({ film: 'movies', theater: 'theaters' }[v] || v) ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current'));
+  if (!keep) scrollTo(0, ['movies', 'theaters', 'soon'].includes(v) ? spots[here] || 0 : 0);
+  at = here;
+}
+let scrollSpot = 0;
+addEventListener('scroll', () => { scrollSpot = scrollY; }, { passive: true });
+addEventListener('hashchange', () => { ui.picked = false; draw(); });
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.go) { moved = true; location.hash = d.go; }
+  else if (d.back) { if (moved) history.back(); else location.hash = d.back; }
+  else if (d.star) { stars.has(d.star) ? stars.delete(d.star) : stars.add(d.star); store.set('stars', [...stars]); draw(true); }
+  else if (d.day) { ui.day = d.day; ui.picked = true; draw(true); }
+  else if (d.filter) { ui.filter = d.filter; draw(true); }
+});
+app.addEventListener('input', e => { if (e.target.id === 'q') { ui.q = e.target.value; $('#cards').innerHTML = cards(); } });
+async function start(first) {
+  try {
+    const r = await fetch('data.json', { cache: 'no-cache' }); if (!r.ok) throw 0;
+    const j = await r.json();
+    if (j.sample) { // sample days always start today
+      const by = Math.round((Date.parse(today()) - Date.parse(j.from)) / 864e5);
+      j.shows.forEach(s => { s.at = add(s.at.slice(0, 10), by) + s.at.slice(10); });
+      j.days = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [add(today(), i), 1]));
+    }
+    D = j; draw(!first);
+  } catch { if (!D) app.innerHTML = '<header><div class="wrap"><h1>Showtimes</h1></div></header><div class="wrap"><p class="empty">The times didn’t load. Check your connection, then reopen the app.</p></div>'; }
+}
+let seen = Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - seen > 6e5) { seen = Date.now(); start(false); } });
+start(true);
+}
+</script>
+</body>
+</html>
