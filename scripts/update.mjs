@@ -23,7 +23,7 @@ const miles = (a, b) => { const r = Math.PI / 180, s = Math.sin((b.lat - a.lat) 
 const dayStr = n => { const t = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   return new Date(Date.parse(t + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10); };
 
-if (!KEY) { console.error('SHOWTIMES_TOKEN is missing. Add it under Settings > Secrets and variables > Actions.'); process.exit(1); }
+if (!KEY) { console.log('::warning::SHOWTIMES_TOKEN is missing, so nothing was updated. Add it under Settings > Secrets and variables > Actions.'); process.exit(0); }
 
 const theaters = JSON.parse(await readFile(new URL('theaters.json', root), 'utf8'));
 let old = await load(DATA, {});
