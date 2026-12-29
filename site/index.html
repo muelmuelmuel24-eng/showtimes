@@ -110,9 +110,12 @@ const theater = k => D.theaters.find(t => t.key === k);
 const hue = s => ['#7a1f3d', '#1f4e5f', '#5b3a8c', '#8a3b12', '#2f5d3a', '#34416b'][[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 6];
 const art = (f, w) => `<div class="art">${/^\/[\w.]+$/.test(f.poster || '') ? `<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w${w}${f.poster}">` : `<div class="no-poster" aria-hidden="true" style="background:${hue(f.title)}">${esc(f.title)}</div>`}</div>`;
 const starBtn = (k, t) => `<button class="star" data-star="${esc(k)}" aria-pressed="${stars.has(k)}" aria-label="Star ${esc(t)}"><svg viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4 6.4 20.4l1.1-6.3L3 9.7l6.2-.9z"/></svg></button>`;
+// From the Home Screen icon, links open in a small in-app browser with no "Open in the AMC app" banner.
+// x-safari-https sends AMC links to Safari itself. Apple doesn't document it: if it stops working, delete the first branch.
+const booking = u => navigator.standalone && u.startsWith('https://www.amctheatres.com/') ? `href="x-safari-${u}"` : `href="${u}" target="_blank" rel="noopener"`;
 const time = s => {
   const c = clock(s.at), u = safe(s.url), k = s.fmt ? ' prem' : '', x = esc(s.fmt), t = c + (x && `<small>${x}</small>`);
-  return s.sold ? `<span class="t off sold" aria-label="${c}, sold out">${t}</span>` : u ? `<a class="t${k}" href="${u}" target="_blank" rel="noopener">${t}</a>` : `<span class="t${k || (D.sample ? '' : ' off')}">${t}</span>`;
+  return s.sold ? `<span class="t off sold" aria-label="${c}, sold out">${t}</span>` : u ? `<a class="t${k}" ${booking(u)}>${t}</a>` : `<span class="t${k || (D.sample ? '' : ' off')}">${t}</span>`;
 };
 const unsure = t => t.formats && !D.sample && !t.formats.includes(ui.day) ? 'Premium formats not checked for this day' : '';
 const credits = f => f.by?.length || f.cast?.length ? `<dl class="credits">${f.by?.length ? `<div><dt>Director</dt><dd>${f.by.map(esc).join(', ')}</dd></div>` : ''}${f.cast?.length ? `<div><dt>Stars</dt><dd>${f.cast.map(esc).join(', ')}</dd></div>` : ''}</dl>` : '';
