@@ -11,7 +11,7 @@ A personal movie showtimes page for nine Atlanta-area theaters, hosted on GitHub
    - `SERPAPI_KEY`: from https://serpapi.com/manage-api-key, adds premium formats at the AMCs and times at the Tara and Plaza
 3. **Actions > Update showtimes > Run workflow**.
 
-It then updates every morning. The free showtimes plan allows 200 requests a week, and the update stays under that, so avoid running it by hand often.
+It then updates every morning, with backup times in case GitHub skips one. The free showtimes plan allows 200 requests a week, and the update stays under that, so avoid running it by hand often.
 
 ## Changing theaters
 Edit `theaters.json`, then run the workflow with "Look again" ticked. `place` is the theater's Google place ID. `screens` names a Regal's premium auditoriums by number.

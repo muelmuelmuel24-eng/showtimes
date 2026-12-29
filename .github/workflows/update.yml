@@ -1,7 +1,12 @@
 name: Update showtimes
 on:
   schedule:
-    - cron: '17 10 * * *'   # 5:17 AM Eastern in winter, 6:17 AM in summer
+    # Eastern times in winter; an hour later in summer. GitHub sometimes starts late or
+    # skips a run, so the later ones are backups. They stop if today's update is done.
+    - cron: '17 10 * * *'   # 5:17 AM
+    - cron: '43 11 * * *'   # 6:43 AM
+    - cron: '7 13 * * *'    # 8:07 AM
+    - cron: '37 15 * * *'   # 10:37 AM
   workflow_dispatch:
     inputs:
       recheck:
@@ -33,6 +38,7 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
           RECHECK: ${{ inputs.recheck }}
         run: node scripts/update.mjs
       - name: Save the results

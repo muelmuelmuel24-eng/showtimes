@@ -28,6 +28,11 @@ if (!KEY) { console.log('::warning::SHOWTIMES_TOKEN is missing, so nothing was u
 const theaters = JSON.parse(await readFile(new URL('theaters.json', root), 'utf8'));
 let old = await load(DATA, {});
 if (old.sample) old = {};
+const eastern = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(t));
+if (process.env.SCHEDULED === 'true' && old.updated && eastern(old.updated) === dayStr(0)) {
+  console.log('Already updated today, so this backup run has nothing to do.');
+  process.exit(0);
+}
 const state = await load(STATE, { requests: [], ids: {}, idsChecked: 0 });
 state.requests = state.requests.filter(t => t > Date.now() - WEEK);
 let left = Math.max(0, Math.min(state.requests.length ? DAILY : FIRST, WEEKLY - state.requests.length));
